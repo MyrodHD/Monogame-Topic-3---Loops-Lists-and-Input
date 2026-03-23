@@ -31,6 +31,10 @@ namespace Monogame_Topic_3___Loops__Lists_and_Input
 
         Vector2 mowerSpeed;
 
+        float rotation = 0f;
+        float idleVolume = 0.5f;
+        float movingVolume = 1.0f;
+
         List<Rectangle> grassTiles;
 
         protected override void Initialize()
@@ -42,7 +46,12 @@ namespace Monogame_Topic_3___Loops__Lists_and_Input
             _graphics.PreferredBackBufferHeight = window.Height;
             _graphics.ApplyChanges();
 
-            mowerRect = new Rectangle(100, 100, 30, 30);
+            mowerRect = new Rectangle(100, 100, 35, 35);
+
+            grassTiles = new List<Rectangle>();
+            for (int x = 0; x < window.Width; x += 5)
+                for (int y = 0; y < window.Height; y += 5)
+                    grassTiles.Add(new Rectangle(x, y, 10, 10));
 
             base.Initialize();
         }
@@ -59,6 +68,7 @@ namespace Monogame_Topic_3___Loops__Lists_and_Input
             mowerSound = Content.Load<SoundEffect>("Sound_Effects/mower_sound");
             mowerSoundInstance = mowerSound.CreateInstance();
             mowerSoundInstance.IsLooped = true;
+
         }
 
         protected override void Update(GameTime gameTime)
@@ -74,22 +84,58 @@ namespace Monogame_Topic_3___Loops__Lists_and_Input
             mowerSpeed = Vector2.Zero;
 
             if (keyboardState.IsKeyDown(Keys.W))
+            {
                 mowerSpeed.Y -= 1;
+                rotation = 3f * MathHelper.PiOver2;
+            }  
             if (keyboardState.IsKeyDown(Keys.S))
+            {
                 mowerSpeed.Y += 1;
+                rotation = MathHelper.PiOver2;
+            }  
             if (keyboardState.IsKeyDown(Keys.A))
+            {
                 mowerSpeed.X -= 1;
+                rotation = MathHelper.Pi;
+            } 
             if (keyboardState.IsKeyDown(Keys.D))
+            {
                 mowerSpeed.X += 1;
+                rotation = 0f;
+            }
 
             mowerRect.Offset(mowerSpeed);
 
             if (mowerSpeed == Vector2.Zero)
-                mowerSoundInstance.Stop();
-            else
+            {
                 mowerSoundInstance.Play();
+                mowerSoundInstance.Volume = idleVolume;
+            }
+            else if (mowerSpeed != Vector2.Zero)
+            {
+                mowerSoundInstance.Play();
+                mowerSoundInstance.Volume = movingVolume;
+            }
+                
 
-                base.Update(gameTime);
+            if (mowerRect.X > window.Width)
+                mowerRect.X = -mowerRect.Width;
+            else if (mowerRect.X + mowerRect.Width < 0)
+                mowerRect.X = window.Width;
+
+            if (mowerRect.Y > window.Height)
+                mowerRect.Y = -mowerRect.Height;
+            else if (mowerRect.Y + mowerRect.Height < 0)
+                mowerRect.Y = window.Height;
+
+            for (int i = 0; i < grassTiles.Count; i++)
+                if (mowerRect.Contains(grassTiles[i]))
+                {
+                    grassTiles.RemoveAt(i);
+                    i--;
+                }
+
+            base.Update(gameTime);
         }
 
         protected override void Draw(GameTime gameTime)
@@ -100,7 +146,10 @@ namespace Monogame_Topic_3___Loops__Lists_and_Input
 
             _spriteBatch.Begin();
 
-            _spriteBatch.Draw(mowerTexture, mowerRect, Color.White);
+            foreach (Rectangle grass in grassTiles)
+                _spriteBatch.Draw(grassTexture, grass, Color.White);
+
+            _spriteBatch.Draw(mowerTexture, mowerRect, null, Color.White, rotation, new Vector2(mowerTexture.Width / 2, mowerTexture.Height / 2), SpriteEffects.None, 1f);
 
             _spriteBatch.End();
 
